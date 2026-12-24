@@ -380,30 +380,31 @@ class Engine:
             if self._family is None:
                 self._family_tried = False  # retry the family voice each drill until it works
             if self.client is not None:  # live: have the caller's voice ready before they answer
-                self._prewarm_task = asyncio.create_task(self._prewarm(scenario["lang"], self._lines_to_warm(scenario, plan, seed)))
+                self._prewarm_task = asyncio.create_task(self._prewarm(self.drill, scenario["lang"], self._lines_to_warm(scenario, plan, seed)))
         await self._send_ring()
         return self.public_drill()
 
     def _lines_to_warm(self, scenario: dict, plan: dict, seed: int) -> list:
-        """Two batches: the caller's beats and fillers, then what may answer the first reply."""
-        lang = scenario["lang"]
-        beats = list(dict.fromkeys(plan["lines"] + [self.lines.filler(lang, n) for n in range(2)]))
+        """Lines to voice while the phone rings, most needed first: they are made one at a time."""
+        lang, beats = scenario["lang"], plan["lines"]
         # answer() and opener() vary with what was already said, so ask as they will be asked after the first beat
-        said = {plan["lines"][0]}
-        replies = [self.lines.answer(scenario, i, seed, said) for i in classifier.INTENTS]
-        replies += [self.lines.opener(lang, cue, seed + 1) for cue in ("confused", "asks_what", "wants_time")]
-        return [beats, [t for t in dict.fromkeys(replies) if t and t not in beats]]
+        said = {beats[0]}
+        fillers = [self.lines.filler(lang, n) for n in range(2)]
+        answers = [self.lines.answer(scenario, i, seed, said) for i in classifier.INTENTS]
+        openers = [self.lines.opener(lang, cue, seed + 1) for cue in ("confused", "asks_what", "wants_time")]
+        return [t for t in dict.fromkeys(beats[:2] + fillers + answers + openers + beats[2:]) if t]
 
-    async def _prewarm(self, lang: str, batches: list) -> None:
+    async def _prewarm(self, drill: dict, lang: str, lines: list) -> None:
+        """One line at a time, so a line needed right now never waits behind more than one of these."""
         voice, language = voice_for(lang, "caller", self.s.tts_model)
-        for lines in batches:
-            paths = await asyncio.gather(
-                *(self.client.tts(text, voice, language, self.s.tts_model) for text in lines),
-                return_exceptions=True,
-            )
-            urls = ["/api/audio/" + p.name for p in paths if isinstance(p, Path)]
-            if urls:
-                await self._send({"type": "prefetch", "urls": urls})  # so the phone has them before they are needed
+        for text in lines:
+            if self.drill is not drill or drill["status"] == "done":
+                return  # the call is over: don't spend credits on it
+            try:
+                path = await self.client.tts(text, voice, language, self.s.tts_model)
+            except Exception:
+                continue  # it is tried again if the call needs it
+            await self._send({"type": "prefetch", "urls": ["/api/audio/" + path.name]})  # on the phone before it is needed
 
     def _notice(self, text: str) -> None:
         if text not in self.runtime_notices:

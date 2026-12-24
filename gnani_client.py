@@ -168,10 +168,20 @@ class GnaniClient:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(40.0, connect=10.0))
         self._locks: dict[str, asyncio.Lock] = {}
+        self._slot = asyncio.Lock()  # some Gnani plans allow one active request at a time
         self.tts_calls = 0  # real network calls (cache misses), for the credit count
 
     async def close(self) -> None:
         await self._http.aclose()
+
+    async def _post(self, url: str, **kw) -> httpx.Response:
+        """One request at a time, in order. Waits and tries again if Gnani says it is still busy."""
+        async with self._slot:
+            for wait in (0.3, 0.6, 1.2, None):
+                r = await self._http.post(url, **kw)
+                if r.status_code != 429 or wait is None:
+                    return r
+                await asyncio.sleep(wait)
 
     # ---------------------------------------------------------------- Timbre
     def cache_path(self, text, voice, language, model, sample_rate, speed) -> Path:
@@ -198,7 +208,7 @@ class GnaniClient:
             last = "no response"
             for attempt in (1, 2):
                 try:
-                    r = await self._http.post(
+                    r = await self._post(
                         TTS_URL, json=payload, headers={"X-API-Key-ID": self._key, "Content-Type": "application/json"}
                     )
                 except httpx.HTTPError as e:
@@ -211,7 +221,7 @@ class GnaniClient:
                     tmp.replace(path)
                     return path
                 last = f"HTTP {r.status_code}: {_body_message(r)}"
-                if r.status_code < 500 and r.status_code != 429:
+                if r.status_code < 500:
                     break
                 await asyncio.sleep(1.0)
             raise GnaniError(f"Timbre failed ({last}).")
@@ -224,7 +234,7 @@ class GnaniClient:
             data["model"] = model
         t0 = time.monotonic()
         try:
-            r = await self._http.post(
+            r = await self._post(
                 STT_REST_URL, headers={"X-API-Key-ID": self._key}, data=data,
                 files={"audio_file": ("reply.wav", pcm_to_wav(pcm16k), "audio/wav")},
             )
@@ -250,7 +260,7 @@ class GnaniClient:
         if cache.exists():
             return json.loads(cache.read_text(encoding="utf-8"))
         try:
-            r = await self._http.post(
+            r = await self._post(
                 EMBED_URL, headers={"X-API-Key-ID": self._key},
                 files={"audio_file": (Path(audio_path).name, data)},
             )
@@ -276,7 +286,7 @@ class GnaniClient:
                              "encoding": "linear_pcm", "container": "wav"},
         }
         try:
-            r = await self._http.post(
+            r = await self._post(
                 TTS_URL, json=payload, headers={"X-API-Key-ID": self._key, "Content-Type": "application/json"})
         except httpx.HTTPError as e:
             raise GnaniError(f"Cloned voice network error ({type(e).__name__}).") from None

@@ -22,7 +22,7 @@ def fresh(tmp: Path):
 
 
 def recv_until(ws, kind):
-    for _ in range(10):
+    for _ in range(60):
         m = ws.receive_json()
         if m["type"] == kind:
             return m
@@ -209,6 +209,7 @@ def _family_drill(tmp, clone_fails, voice_file):
     c = TestClient(server.app); c.__enter__()
     with c.websocket_connect("/ws/call") as ws:
         ws.receive_json(); start(c, ws)
+        assert recv_until(ws, "prefetch")["urls"]  # the voice is made while it rings
         ws.send_json({"type": "answer"}); recv_until(ws, "caller")
         ws.send_json({"type": "reply", "text": "हाँ, ओटीपी आया है"})
         t = recv_until(ws, "teacher")
@@ -281,19 +282,46 @@ def test_first_answers_are_prepared():
     for sc in server.CONTENT["by_id"].values():
         for seed in range(4):
             plan = e.lines.plan(sc, seed)
-            beats, replies = e._lines_to_warm(sc, plan, seed)
-            assert set(plan["lines"]) <= set(beats)
+            warmed = e._lines_to_warm(sc, plan, seed)
+            assert set(plan["lines"]) <= set(warmed) and warmed[0] == plan["lines"][0]
             for intent in server.classifier.INTENTS:
-                assert e.lines.answer(sc, intent, seed, {plan["lines"][0]}) in beats + replies, (sc["id"], intent)
+                assert e.lines.answer(sc, intent, seed, {plan["lines"][0]}) in warmed, (sc["id"], intent)
             for cue in ("confused", "asks_what", "wants_time"):
-                assert e.lines.opener(sc["lang"], cue, seed + 1) in beats + replies, (sc["id"], cue)
+                assert e.lines.opener(sc["lang"], cue, seed + 1) in warmed, (sc["id"], cue)
+
+
+
+def test_one_gnani_request_at_a_time(tmp):
+    """Many lines asked for together still reach Gnani one by one, and a busy answer is tried again."""
+    import asyncio, httpx
+    import gnani_client as g
+    active = peak = calls = 0
+
+    async def handle(request):
+        nonlocal active, peak, calls
+        active += 1; calls += 1; peak = max(peak, active); n = calls
+        await asyncio.sleep(0.01)
+        active -= 1
+        if n == 1:
+            return httpx.Response(429, json={"message": "Only 1 active request is allowed at a time."})
+        return httpx.Response(200, content=g.pcm_to_wav(bytes(480), 24000))
+
+    async def run():
+        c = g.GnaniClient("x", tmp)
+        await c._http.aclose()
+        c._http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+        paths = await asyncio.gather(*(c.tts(f"line {i}", "v", "hi-IN", "timbre-v2.5") for i in range(6)))
+        await c.close()
+        return paths
+    assert len({p.name for p in asyncio.run(run())}) == 6
+    assert peak == 1 and calls == 7, (peak, calls)
 
 
 TESTS = [test_access_code, test_settings, test_complying_path, test_reply_labels, test_refusing_path, test_unsure_escalates_then_wraps,
          test_compliance_on_last_line_uses_that_lines_lesson, test_hangup_decline_and_unanswered,
          test_busy_and_stop_and_unknown, test_pages, test_embedding_shapes,
          test_family_voice_used_with_code_word, test_family_voice_failure_falls_back_with_notice,
-         test_family_voice_missing_file_falls_back, test_first_answers_are_prepared]
+         test_family_voice_missing_file_falls_back, test_first_answers_are_prepared, test_one_gnani_request_at_a_time]
 
 if __name__ == "__main__":
     bad = 0
