@@ -267,7 +267,7 @@ Open `http://localhost:8000/dashboard`. With no API key it runs in **mock mode**
 cloudflared tunnel --url http://localhost:8000
 ```
 
-**Host it online:** [Deploy to Render](https://render.com/deploy?repo=https://github.com/SATVIK-PANDEY-MITB/teeka1) and enter your `GNANI_API_KEY` when asked. The app runs as one server, one call at a time, and is open by default. Anyone with the link can start calls, which spends your Gnani credits, and can see saved names, results and the live transcript. For a public demo that spends nothing, leave `GNANI_API_KEY` empty to run in mock mode. To lock it, set `REQUIRE_ACCESS_CODE=true` and an `ACCESS_CODE`. On Render's free plan it sleeps when idle, takes about a minute to wake, and saved results reset when it restarts.
+**Host it online:** [Deploy to Render](https://render.com/deploy?repo=https://github.com/SATVIK-PANDEY-MITB/teeka) and enter your `GNANI_API_KEY` when asked. The app runs as one server, one call at a time, and is open by default. Anyone with the link can start calls, which spends your Gnani credits, and can see saved names, results and the live transcript. For a public demo that spends nothing, leave `GNANI_API_KEY` empty to run in mock mode. To lock it, set `REQUIRE_ACCESS_CODE=true` and an `ACCESS_CODE`. On Render's free plan it sleeps when idle, takes about a minute to wake, and saved results reset when it restarts.
 
 <details>
 <summary><b>Settings</b></summary>
