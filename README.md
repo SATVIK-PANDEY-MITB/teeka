@@ -8,7 +8,7 @@
 
 Built entirely on Gnani AI's Indian speech models for the [Great Indian AI Internship Challenge](https://gnani.ai/internship).
 
-**[Try the live demo](https://teeka-vldy.onrender.com)** · **[Read the one-page pitch](PITCH.pdf)**
+**[Try the live demo](https://teeka-jjzt.onrender.com)** · **[Read the one-page pitch](PITCH.pdf)**
 
 [At a glance](#at-a-glance) · [Screenshots](#screenshots) · [How it works](#how-one-practice-call-works) · [Features](#features) · [Safety](#safety-and-ethics) · [Testing](#what-has-been-tested) · [Setup](#run-it-yourself)
 
