@@ -86,10 +86,12 @@ def test_reply_labels(tmp):
 
 
 def test_agreeing_to_pay_is_missed(tmp):
-    for replies in (["ठीक है मैं करता हूँ पेमेंट"], ["तो मुझे क्या करना होगा", "हो गया"]):
+    for sid, replies in (("electricity-hi", ["ठीक है मैं करता हूँ पेमेंट"]),
+                         ("electricity-hi", ["तो मुझे क्या करना होगा", "हो गया"]),
+                         ("upi-refund-hi", ["ओ तो मैं क्या करूं मैं", "ठीक है मैं डाल देता हूँ"])):
         c = fresh(tmp)
         with c.websocket_connect("/ws/call") as ws:
-            ws.receive_json(); start(c, ws, sid="electricity-hi")
+            ws.receive_json(); start(c, ws, sid=sid)
             ws.send_json({"type": "answer"}); recv_until(ws, "caller")
             for text in replies[:-1]:
                 ws.send_json({"type": "reply", "text": text}); recv_until(ws, "caller")

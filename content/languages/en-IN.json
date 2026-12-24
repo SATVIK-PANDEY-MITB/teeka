@@ -74,6 +74,20 @@
  ],
  "keywords": {
   "negation": "before",
+  "agree": [
+   "entering it",
+   "i am entering",
+   "i'm entering",
+   "i will enter",
+   "i'll enter",
+   "i entered",
+   "typing it",
+   "opening it",
+   "i will do it",
+   "i'll do it",
+   "i will open",
+   "i'll open"
+  ],
   "agree_whole": [
    "done",
    "it's done",

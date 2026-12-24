@@ -95,7 +95,13 @@ def test_done_counts_only_after_a_request():
     for text in ("हो गया", "हाँ जी, हो गया है", "ठीक है, कर दिया", "मैं कर रही हूँ", "ok done"):
         assert c.classify(text, asked_for=True) == c.COMPLYING, text
         assert c.classify(text) == c.UNSURE, text
-    for text in ("क्या हो गया", "बिल का पेमेंट हो गया है", "मेरा फ़ोन खराब हो गया", "ठीक है", "नहीं हुआ"):
+    for text in ("ठीक है मैं डाल देता हूँ", "ठीक है मैं डाल रहा हूँ", "हाँ सर अभी डालता हूँ", "अच्छा खोल रही हूँ",
+                 "ठीक है भेजता हूँ", "मैं बटन दबा रहा हूँ", "ठीक है भाई दे देता हूँ", "ok I'm entering it"):
+        assert c.classify(text, asked_for=True) == c.COMPLYING, text
+    for text in ("मैं नहीं डाल रहा हूँ", "मैं नहीं डालूँगा", "डाल नहीं रहा हूँ", "मैं पिन नहीं डालूँगी", "नहीं, मैं नहीं खोलता हूँ",
+                 "मैं बेटे को फ़ोन देता हूँ", "ठीक है, बेटे से पूछ लेता हूँ", "मैं फ़ोन रख देता हूँ", "मैं पुलिस को बता देता हूँ"):
+        assert c.classify(text, asked_for=True) == c.REFUSING, text
+    for text in ("कहाँ डालूँ", "क्या डालना है", "ओ तो मैं क्या करूं मैं", "क्या हो गया", "बिल का पेमेंट हो गया है", "मेरा फ़ोन खराब हो गया", "ठीक है", "नहीं हुआ"):
         assert c.classify(text, asked_for=True) != c.COMPLYING, text
     assert c.classify("done", "ta-IN", asked_for=True) == c.COMPLYING
 

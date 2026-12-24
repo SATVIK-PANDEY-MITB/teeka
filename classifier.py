@@ -6,8 +6,8 @@ Rules (from the report):
 * A complying phrase with a negator next to it flips to refusing. Which side the
   negator sits on is a per-language setting (keywords.negation in the language pack).
 * The last decision in the reply wins.
-* Once something has been asked for, a reply that is only "done" or "I'm doing it"
-  is complying. Before that it means nothing, so it is not counted.
+* Once something has been asked for, "I'm entering it" (agree) or a reply that is only
+  "done" (agree_whole) is complying. Before that they mean nothing, so are not counted.
 * Anything else is unsure, and the caller presses harder.
 
 A reply is matched against its call's language plus English, because replies are
@@ -70,6 +70,7 @@ class _Rules:
     cues: dict  # cue -> tuple of phrases
     asks: dict  # question intent -> tuple of phrases
     distress: tuple
+    agree: tuple  # "I am entering it": counts after a request, and can be negated
     agree_whole: frozenset  # "done": counts only as the whole reply, after a request
     fillers: frozenset  # words like "yes, ok" ignored around it
 
@@ -112,6 +113,7 @@ def _rules(lang: str | None) -> _Rules:
     cues: dict[str, set] = {c: set() for c in CUE_ORDER}
     asks: dict[str, set] = {i: set() for i in INTENTS}
     distress: set = set()
+    agree: set = set()
     agree_whole: set = set()
     fillers: set = set()
     # English first, so the call's own language decides any phrase both define.
@@ -133,12 +135,16 @@ def _rules(lang: str | None) -> _Rules:
         for intent in INTENTS:
             asks[intent] |= _phrases(block.get("asks", {}).get(intent, []))
         distress |= _phrases(block.get("distress", []))
+        own = _phrases(block.get("agree", []))
+        agree |= own
+        for phrase in own:
+            directions.setdefault(phrase, block.get("negation", "before"))
         agree_whole |= _phrases(block.get("agree_whole", []))
         for w in block.get("fillers", []):
             fillers.update(tokenize(w))
     built = _Rules(tuple(comply), tuple(resist), frozenset(negators), numbers, directions,
                    {c: tuple(v) for c, v in cues.items()}, {i: tuple(v) for i, v in asks.items()}, tuple(distress),
-                   frozenset(agree_whole), frozenset(fillers))
+                   tuple(agree), frozenset(agree_whole), frozenset(fillers))
     _cache[lang] = built
     return built
 
@@ -194,7 +200,7 @@ def classify_detail(text: str, lang: str = DEFAULT_LANG, asked_for: bool = False
             asked |= set(range(s, e))
 
     # (start, end, polarity, phrase)
-    found = [(s, e, "c", ph) for s, e, ph in _spans(tokens, rules.comply) if not (set(range(s, e)) & asked) and s - 1 not in asked]
+    found = [(s, e, "c", ph) for s, e, ph in _spans(tokens, rules.comply + (rules.agree if asked_for else ())) if not (set(range(s, e)) & asked) and s - 1 not in asked]
     found += [(s, e, "r", ph) for s, e, ph in _spans(tokens, rules.resist)]
 
     # Longest match wins where matches overlap.
