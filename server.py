@@ -80,7 +80,7 @@ class Settings:
     listen_max_s: float = 9.0
     vad_threshold: float = 0.6
     vad_min_silence_ms: int = 600
-    grace_s: float = 0.8
+    grace_s: float = 0.6
     gate_tail_s: float = 0.5
     evon_url: str = ""
     warnings: list = field(default_factory=list)
@@ -133,7 +133,7 @@ def load_settings(env=None) -> Settings:
     s.listen_max_s = num("LISTEN_MAX_S", float, 9.0, 2.0, 60.0)
     s.vad_threshold = num("VAD_THRESHOLD", float, 0.6, 0.0, 1.0)
     s.vad_min_silence_ms = num("VAD_MIN_SILENCE_MS", int, 600, 100, 2000)
-    s.grace_s = num("GRACE_S", float, 0.8, 0.1, 3.0)
+    s.grace_s = num("GRACE_S", float, 0.6, 0.1, 3.0)
     s.gate_tail_s = num("GATE_TAIL_S", float, 0.5, 0.1, 2.0)
     s.evon_url = (env.get("EVON_URL") or "").strip()
     s.warnings = warn
@@ -385,20 +385,25 @@ class Engine:
         return self.public_drill()
 
     def _lines_to_warm(self, scenario: dict, plan: dict, seed: int) -> list:
-        """The caller's beats, the fillers, and the first answer to the questions people ask most."""
-        lang_fillers = [self.lines.filler(scenario["lang"], n) for n in range(2)]
-        common = [self.lines.answer(scenario, i, seed, set()) for i in ("where_message", "which_app", "how_much", "how_to_pay")]
-        return list(dict.fromkeys(plan["lines"] + lang_fillers + common))
+        """Two batches: the caller's beats and fillers, then what may answer the first reply."""
+        lang = scenario["lang"]
+        beats = list(dict.fromkeys(plan["lines"] + [self.lines.filler(lang, n) for n in range(2)]))
+        # answer() and opener() vary with what was already said, so ask as they will be asked after the first beat
+        said = {plan["lines"][0]}
+        replies = [self.lines.answer(scenario, i, seed, said) for i in classifier.INTENTS]
+        replies += [self.lines.opener(lang, cue, seed + 1) for cue in ("confused", "asks_what", "wants_time")]
+        return [beats, [t for t in dict.fromkeys(replies) if t and t not in beats]]
 
-    async def _prewarm(self, lang: str, lines: list) -> None:
+    async def _prewarm(self, lang: str, batches: list) -> None:
         voice, language = voice_for(lang, "caller", self.s.tts_model)
-        paths = await asyncio.gather(
-            *(self.client.tts(text, voice, language, self.s.tts_model) for text in lines),
-            return_exceptions=True,
-        )
-        urls = ["/api/audio/" + p.name for p in paths if isinstance(p, Path)]
-        if urls:
-            await self._send({"type": "prefetch", "urls": urls})  # so the phone has them before they are needed
+        for lines in batches:
+            paths = await asyncio.gather(
+                *(self.client.tts(text, voice, language, self.s.tts_model) for text in lines),
+                return_exceptions=True,
+            )
+            urls = ["/api/audio/" + p.name for p in paths if isinstance(p, Path)]
+            if urls:
+                await self._send({"type": "prefetch", "urls": urls})  # so the phone has them before they are needed
 
     def _notice(self, text: str) -> None:
         if text not in self.runtime_notices:
@@ -569,8 +574,9 @@ class Engine:
         body = d["plan"][idx] if idx is not None else ""
         text = f"{opener} {body}".strip()
         parts = [p for p in (opener, body) if p]  # spoken separately, so answers and beats each cache once
-        await self._play_filler_if_slow(d, sc, parts)
-        spoken = [await self._speak("caller", p, sc["lang"]) for p in parts]
+        # make the parts together, while the filler covers any wait
+        _, *spoken = await asyncio.gather(
+            self._play_filler_if_slow(d, sc, parts), *(self._speak("caller", p, sc["lang"]) for p in parts))
         extra = dict(spoken[0])
         if extra and len(spoken) > 1:
             extra["more"] = [x["audio_url"] for x in spoken[1:] if x]

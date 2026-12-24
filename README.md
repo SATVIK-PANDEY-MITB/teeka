@@ -236,7 +236,7 @@ The phone and synthetic-speech results below are the team's own runs from Novemb
 | Test | Covers |
 |---|---|
 | `test_classifier.py` | Reply checking, negation, order, digits, both scripts, masking |
-| `test_server.py` (14 tests) | Access code, all endings, escalation, hang up, decline, no answer, cancel, settings, privacy, next dose, voice fallbacks |
+| `test_server.py` (15 tests) | Access code, all endings, escalation, hang up, decline, no answer, cancel, settings, privacy, next dose, voice fallbacks, prepared answers |
 | `test_packs.py` (42 tests) | Every scam and question type in every language, validation, blocklist, consent, reports, Gnani-only models |
 | `test_mic_gate.py` | No caller audio reaches Prisma while gated, frame timing, fail-safes |
 
@@ -284,7 +284,7 @@ cloudflared tunnel --url http://localhost:8000
 | `LISTEN_MAX_S` | `9` | Seconds to wait for a reply |
 | `VAD_THRESHOLD` | `0.6` | Prisma voice detection. About 0.7 for a noisy room |
 | `VAD_MIN_SILENCE_MS` | `600` | Silence that ends a reply |
-| `GRACE_S` | `0.8` | Wait after a transcript for the rest of the sentence |
+| `GRACE_S` | `0.6` | Wait after a transcript for the rest of the sentence |
 | `GATE_TAIL_S` | `0.5` | How long the mic gate stays shut after the caller's voice |
 | `EVON_URL` | empty | Optional: your own Gnani Evon server |
 

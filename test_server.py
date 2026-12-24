@@ -275,11 +275,25 @@ def test_access_code(tmp):
                 os.environ[k] = v
 
 
+def test_first_answers_are_prepared():
+    """Whatever the first question is, its answer was voiced while the phone rang."""
+    e = server.engine
+    for sc in server.CONTENT["by_id"].values():
+        for seed in range(4):
+            plan = e.lines.plan(sc, seed)
+            beats, replies = e._lines_to_warm(sc, plan, seed)
+            assert set(plan["lines"]) <= set(beats)
+            for intent in server.classifier.INTENTS:
+                assert e.lines.answer(sc, intent, seed, {plan["lines"][0]}) in beats + replies, (sc["id"], intent)
+            for cue in ("confused", "asks_what", "wants_time"):
+                assert e.lines.opener(sc["lang"], cue, seed + 1) in beats + replies, (sc["id"], cue)
+
+
 TESTS = [test_access_code, test_settings, test_complying_path, test_reply_labels, test_refusing_path, test_unsure_escalates_then_wraps,
          test_compliance_on_last_line_uses_that_lines_lesson, test_hangup_decline_and_unanswered,
          test_busy_and_stop_and_unknown, test_pages, test_embedding_shapes,
          test_family_voice_used_with_code_word, test_family_voice_failure_falls_back_with_notice,
-         test_family_voice_missing_file_falls_back]
+         test_family_voice_missing_file_falls_back, test_first_answers_are_prepared]
 
 if __name__ == "__main__":
     bad = 0
