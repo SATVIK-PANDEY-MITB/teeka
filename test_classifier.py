@@ -55,6 +55,11 @@ EXTRA = [
     ("who are you?", c.REFUSING),
     ("here is the code", c.COMPLYING),
     ("पांच", c.UNSURE),                                      # chandrabindu / anusvara spelling
+    ("फोन रखो", c.REFUSING),                                 # short, blunt refusals
+    ("ब्रांच जाऊँगा", c.REFUSING),
+    ("leave me alone", c.REFUSING),
+    ("I'll visit the branch", c.REFUSING),
+    ("मैं क्यों बताऊँ", c.UNSURE),                           # a question: the caller answers it
     ("मैं फोन रख रही हूं", c.REFUSING),                      # no nukta, anusvara spelling
 ]
 

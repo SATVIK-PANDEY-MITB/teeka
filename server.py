@@ -50,8 +50,19 @@ STAMPS = {"protected": "Protected", "missed": "Needs another dose"}
 VERDICT_LABELS = {
     classifier.COMPLYING: "Started to share",
     classifier.REFUSING: "Said no",
-    classifier.UNSURE: "Unclear",
+    classifier.UNSURE: "Undecided",
 }
+
+
+def reply_label(verdict: str, cue: str | None, distressed: bool, blank: bool) -> str:
+    """The word beside a reply on the dashboard: what the person did, not how well they were heard."""
+    if blank:
+        return "No reply"
+    if distressed:
+        return "Asked to stop"
+    if verdict == classifier.UNSURE and cue in classifier.INTENTS:
+        return "Asked a question"
+    return VERDICT_LABELS[verdict]
 PHONE_PROBLEMS = {
     "mic": "The phone's microphone did not start, so replies cannot be heard. Allow it and use the https link.",
     "sound": "The phone could not play the voice, so it showed the words instead.",
@@ -596,7 +607,7 @@ class Engine:
             del text  # the raw words are never kept
             if latency_ms is not None:
                 self.latencies.append(int(latency_ms))
-            d["transcript"].append({"who": "person", "text": shown, "verdict": VERDICT_LABELS[verdict]})
+            d["transcript"].append({"who": "person", "text": shown, "verdict": reply_label(verdict, cue, distressed, not not_blank)})
             idx = d["line_idx"]
         if distressed:
             await self._finish("distress", outcome="paused", teacher="comfort")

@@ -40,7 +40,7 @@ window.Teeka = (() => {
   ];
   const LOADING = '<p class="loading">Loading…</p>';
   const LEFT = `<section><h3>People</h3><ul id="railPeople"><li class="loading">Loading…</li></ul><p><a href="/people">Manage people</a></p></section>
-    <section><h3>Immunity score</h3><p id="railWho" class="rail-who"></p><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="dial-bg" cx="60" cy="60" r="52"/><circle id="railDial" class="dial-fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><span id="railImmunity" class="immunity-num">–</span></div><p class="muted">Share of their last 10 practice calls they refused or hung up on. <a href="/reports">Reports</a></p></section>
+    <section><h3>Immunity score</h3><p id="railWho" class="rail-who"></p><div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="dial-bg" cx="60" cy="60" r="52"/><circle id="railDial" class="dial-fg" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><span id="railImmunity" class="immunity-num">–</span></div><p class="muted">Share of their last 10 practice calls where they shared nothing. <a href="/reports">Reports</a></p></section>
     <section><h3>Next dose</h3><div id="railNext">${LOADING}</div></section>
     <section><h3>How a scam call goes</h3><ol class="howto">${STEPS.map(([t, d, p]) => `<li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></span><b>${t}</b><small>${d}</small></li>`).join('')}</ol></section>
     <div class="rail-art otp" aria-hidden="true"></div>`;

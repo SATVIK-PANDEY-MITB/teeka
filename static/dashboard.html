@@ -66,7 +66,7 @@
     <section class="card full record">
       <h2>Teeka card <span id="cardName" class="muted"></span></h2>
       <div id="dots" class="dots"></div>
-      <p class="legend"><span><i class="p"></i>Protected</span><span><i class="m"></i>Needs another dose</span></p>
+      <p class="legend"><span><i class="p"></i>Protected</span><span><i class="m"></i>Needs another dose</span><span><i class="s"></i>Stopped kindly</span></p>
       <div id="cardSummary" class="muted"></div>
       <table id="history"><thead><tr><th>Date</th><th>Scam</th><th>Result</th></tr></thead><tbody></tbody></table>
     </section>
@@ -176,6 +176,7 @@ function startDose(nd) {
 const ENDINGS = {
   refused: 'They said no. Well done.', missed: 'Started to share, so the call stopped and the teacher explained.',
   wrap: 'Never decided, and shared nothing.', hangup: 'They hung up.', declined: 'They declined the call.',
+  distress: 'They were upset or asked to stop, so the call ended kindly. Nothing more is scheduled.',
   unanswered: 'Nobody answered. Try again tomorrow.', cancelled: 'Cancelled from the dashboard.',
 };
 
@@ -209,6 +210,8 @@ function shortDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+const RESULTS = { protected: 'Protected', missed: 'Needs another dose', paused: 'Stopped kindly' };
+
 function renderCard(c) {
   const key = JSON.stringify(c);
   if (key === lastCard) return;
@@ -217,7 +220,7 @@ function renderCard(c) {
   const first = c.doses - c.history.length + 1; // the card shows the latest doses
   const marks = c.history.map((h, i) => {
     const x = el('span', 'dot ' + h.outcome, String(first + i));
-    x.title = h.outcome === 'protected' ? 'Protected' : 'Needs another dose';
+    x.title = RESULTS[h.outcome] || h.outcome;
     return x;
   });
   while (marks.length < DOSE_SLOTS) marks.push(el('span', 'dot empty'));
@@ -240,7 +243,7 @@ function renderCard(c) {
   tb.replaceChildren(...c.history.slice().reverse().map((h) => {
     const tr = el('tr');
     tr.append(el('td', null, shortDate(h.ts)), el('td', null, (scenarios.find((s) => s.id === h.scenario_id) || {}).title || h.scenario_id),
-      el('td', null, h.outcome === 'protected' ? 'Protected' : 'Needs another dose'));
+      el('td', null, RESULTS[h.outcome] || h.outcome));
     return tr;
   }));
 }

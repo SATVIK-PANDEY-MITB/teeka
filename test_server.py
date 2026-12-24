@@ -70,6 +70,21 @@ def test_complying_path(tmp):
         assert leaked not in raw, leaked
 
 
+def test_reply_labels(tmp):
+    c = fresh(tmp)
+    with c.websocket_connect("/ws/call") as ws:
+        ws.receive_json()
+        start(c, ws)
+        ws.send_json({"type": "answer"})
+        recv_until(ws, "caller")
+        for text in ("कौन सा ऐप?", "ठीक है", "डर लग रहा है"):
+            ws.send_json({"type": "reply", "text": text})
+            recv_until(ws, "caller" if text != "डर लग रहा है" else "end")
+    said = [m["verdict"] for m in c.get("/api/state").json()["drill"]["transcript"] if m["who"] == "person"]
+    assert said == ["Asked a question", "Undecided", "Asked to stop"], said
+    assert server.reply_label("unsure", None, False, True) == "No reply"
+
+
 def test_refusing_path(tmp):
     c = fresh(tmp)
     with c.websocket_connect("/ws/call") as ws:
@@ -260,7 +275,7 @@ def test_access_code(tmp):
                 os.environ[k] = v
 
 
-TESTS = [test_access_code, test_settings, test_complying_path, test_refusing_path, test_unsure_escalates_then_wraps,
+TESTS = [test_access_code, test_settings, test_complying_path, test_reply_labels, test_refusing_path, test_unsure_escalates_then_wraps,
          test_compliance_on_last_line_uses_that_lines_lesson, test_hangup_decline_and_unanswered,
          test_busy_and_stop_and_unknown, test_pages, test_embedding_shapes,
          test_family_voice_used_with_code_word, test_family_voice_failure_falls_back_with_notice,
