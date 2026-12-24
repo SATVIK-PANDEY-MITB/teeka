@@ -10,7 +10,7 @@ Built entirely on Gnani AI's Indian speech models for the [Great Indian AI Inter
 
 **[Try the live demo](https://teeka.onrender.com)** · **[Read the one-page pitch](PITCH.pdf)**
 
-[At a glance](#at-a-glance) · [Screenshots](#screenshots) · [How it works](#how-one-practice-call-works) · [Features](#features) · [Safety](#safety-and-ethics) · [Testing](#what-has-been-tested) · [Setup](#run-it-yourself) · [Team](#team)
+[At a glance](#at-a-glance) · [Screenshots](#screenshots) · [How it works](#how-one-practice-call-works) · [Features](#features) · [Safety](#safety-and-ethics) · [Testing](#what-has-been-tested) · [Setup](#run-it-yourself)
 
 `Gnani Prisma` · `Gnani Timbre` · `Gnani voice cloning (optional)` · `15 scam types` · `Built for 10 Indian languages`
 
@@ -362,15 +362,6 @@ Gnani already makes outbound voice calls for banks. A fraud drill is a new kind 
 3. A pilot with one bank: 1,000 senior customers, three drills each, measuring how the pass rate changes from dose 1 to dose 3.
 4. An improvising scammer using Gnani Evon on a self-hosted GPU.
 5. A family app that schedules drills and shares the Teeka card.
-
-## Team
-
-Manipal Institute of Technology, Bengaluru
-
-- **Satvik Pandey** ([@SATVIK-PANDEY-MITB](https://github.com/SATVIK-PANDEY-MITB), team leader): led the project and took it to a full product, including the live voice pipeline, website, phone screen, scam content, testing, deployment and demo.
-- **Malhar Srivatsav** ([@ByteSizedMe](https://github.com/ByteSizedMe)): initiated the project and built its working base.
-
-The project began at [ByteSizedMe/teeka](https://github.com/ByteSizedMe/teeka) and continued at [ParthavSatvik/teeka](https://github.com/ParthavSatvik/teeka). This repository keeps the full commit history.
 
 ---
 
