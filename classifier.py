@@ -6,6 +6,8 @@ Rules (from the report):
 * A complying phrase with a negator next to it flips to refusing. Which side the
   negator sits on is a per-language setting (keywords.negation in the language pack).
 * The last decision in the reply wins.
+* Once something has been asked for, a reply that is only "done" or "I'm doing it"
+  is complying. Before that it means nothing, so it is not counted.
 * Anything else is unsure, and the caller presses harder.
 
 A reply is matched against its call's language plus English, because replies are
@@ -68,6 +70,8 @@ class _Rules:
     cues: dict  # cue -> tuple of phrases
     asks: dict  # question intent -> tuple of phrases
     distress: tuple
+    agree_whole: frozenset  # "done": counts only as the whole reply, after a request
+    fillers: frozenset  # words like "yes, ok" ignored around it
 
 
 def _phrases(values) -> set:
@@ -108,6 +112,8 @@ def _rules(lang: str | None) -> _Rules:
     cues: dict[str, set] = {c: set() for c in CUE_ORDER}
     asks: dict[str, set] = {i: set() for i in INTENTS}
     distress: set = set()
+    agree_whole: set = set()
+    fillers: set = set()
     # English first, so the call's own language decides any phrase both define.
     for code in [c for c in (ENGLISH, lang) if c in _blocks]:
         block = _blocks[code]
@@ -127,8 +133,12 @@ def _rules(lang: str | None) -> _Rules:
         for intent in INTENTS:
             asks[intent] |= _phrases(block.get("asks", {}).get(intent, []))
         distress |= _phrases(block.get("distress", []))
+        agree_whole |= _phrases(block.get("agree_whole", []))
+        for w in block.get("fillers", []):
+            fillers.update(tokenize(w))
     built = _Rules(tuple(comply), tuple(resist), frozenset(negators), numbers, directions,
-                   {c: tuple(v) for c, v in cues.items()}, {i: tuple(v) for i, v in asks.items()}, tuple(distress))
+                   {c: tuple(v) for c, v in cues.items()}, {i: tuple(v) for i, v in asks.items()}, tuple(distress),
+                   frozenset(agree_whole), frozenset(fillers))
     _cache[lang] = built
     return built
 
@@ -168,8 +178,8 @@ def _spans(tokens: list[str], phrases) -> list[tuple[int, int, tuple]]:
     return out
 
 
-def classify_detail(text: str, lang: str = DEFAULT_LANG) -> dict:
-    """Return {"label", "reason"}."""
+def classify_detail(text: str, lang: str = DEFAULT_LANG, asked_for: bool = False) -> dict:
+    """Return {"label", "reason"}. `asked_for`: the caller has already asked them to do something."""
     tokens = tokenize(text)
     rules = _rules(lang)
 
@@ -227,6 +237,8 @@ def classify_detail(text: str, lang: str = DEFAULT_LANG) -> dict:
         if tok in rules.negators and j not in used and j not in flipped and j not in in_a_cue:
             events.append((j, REFUSING, "negator"))
 
+    if not events and asked_for and tuple(t for t in tokens if t not in rules.fillers) in rules.agree_whole:
+        return {"label": COMPLYING, "reason": "says it is done"}
     if not events:
         return {"label": UNSURE, "reason": "no decision"}
     events.sort(key=lambda e: e[0])
@@ -234,8 +246,8 @@ def classify_detail(text: str, lang: str = DEFAULT_LANG) -> dict:
     return {"label": label, "reason": f"last: {why}"}
 
 
-def classify(text: str, lang: str = DEFAULT_LANG) -> str:
-    return classify_detail(text, lang)["label"]
+def classify(text: str, lang: str = DEFAULT_LANG, asked_for: bool = False) -> str:
+    return classify_detail(text, lang, asked_for)["label"]
 
 
 def is_distress(text: str, lang: str = DEFAULT_LANG) -> bool:

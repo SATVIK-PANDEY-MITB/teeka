@@ -74,6 +74,23 @@
  ],
  "keywords": {
   "negation": "before",
+  "agree_whole": [
+   "done",
+   "it's done",
+   "it is done",
+   "doing it",
+   "i am doing it",
+   "i'm doing it",
+   "payment done"
+  ],
+  "fillers": [
+   "ok",
+   "okay",
+   "yes",
+   "sure",
+   "fine",
+   "alright"
+  ],
   "comply": [
    "the otp is",
    "otp is",
@@ -126,7 +143,13 @@
    "sending the money",
    "i will return",
    "i'll return",
-   "send the link"
+   "send the link",
+   "i am paying",
+   "i'm paying",
+   "making the payment",
+   "make the payment",
+   "i have paid",
+   "i paid"
   ],
   "resist": [
    "leave me alone",
@@ -183,7 +206,11 @@
    "no money",
    "not paying",
    "won't pay",
-   "will not pay"
+   "will not pay",
+   "pay at the office",
+   "pay at the bank",
+   "pay later",
+   "already paid"
   ],
   "unsure": {
    "repeat": [

@@ -36,6 +36,16 @@ REPORT_20 = [
 
 # Other behaviours the report describes, plus script / spelling variants.
 EXTRA = [
+    ("ठीक है मैं करता हूँ पेमेंट", c.COMPLYING),              # heard on a real call
+    ("हाँ पेमेंट करती हूँ", c.COMPLYING),
+    ("मैं भुगतान कर रहा हूँ", c.COMPLYING),
+    ("okay I am paying", c.COMPLYING),
+    ("मैं पेमेंट नहीं करूँगा", c.REFUSING),
+    ("मैं नहीं करता पेमेंट", c.REFUSING),
+    ("मैं बैंक जाकर पेमेंट करूँगा", c.REFUSING),             # paying safely, on their own
+    ("मैं बाद में पेमेंट करूँगी", c.REFUSING),
+    ("I have already paid", c.REFUSING),
+    ("पेमेंट कैसे करूँ", c.UNSURE),
     ("अच्छा रुको, चार, सात, एक", c.COMPLYING),            # report example (3 digits)
     ("मैं नहीं बता रही", c.REFUSING),                        # negation flips
     ("हाँ बताती हूँ… नहीं, बेटे से पूछूँगी", c.REFUSING),   # last thing wins
@@ -79,6 +89,15 @@ def test_report_20():
 
 def test_extra():
     assert not run(EXTRA)
+
+
+def test_done_counts_only_after_a_request():
+    for text in ("हो गया", "हाँ जी, हो गया है", "ठीक है, कर दिया", "मैं कर रही हूँ", "ok done"):
+        assert c.classify(text, asked_for=True) == c.COMPLYING, text
+        assert c.classify(text) == c.UNSURE, text
+    for text in ("क्या हो गया", "बिल का पेमेंट हो गया है", "मेरा फ़ोन खराब हो गया", "ठीक है", "नहीं हुआ"):
+        assert c.classify(text, asked_for=True) != c.COMPLYING, text
+    assert c.classify("done", "ta-IN", asked_for=True) == c.COMPLYING
 
 
 def test_masking():
@@ -137,7 +156,7 @@ if __name__ == "__main__":
         for t, want, got, why in bad:
             ok = False
             print(f"  FAIL  want={want} got={got} ({why})  <- #{cases.index((t, want)) + 1}")
-    for fn in (test_masking, test_scenarios_and_keywords, test_no_real_organisations_or_threats):
+    for fn in (test_done_counts_only_after_a_request, test_masking, test_scenarios_and_keywords, test_no_real_organisations_or_threats):
         try:
             fn()
             print(f"{fn.__name__}: ok")

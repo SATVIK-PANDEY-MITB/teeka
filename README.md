@@ -236,7 +236,7 @@ The phone and synthetic-speech results below are the team's own runs from Novemb
 | Test | Covers |
 |---|---|
 | `test_classifier.py` | Reply checking, negation, order, digits, both scripts, masking |
-| `test_server.py` (16 tests) | Access code, all endings, escalation, hang up, decline, no answer, cancel, settings, privacy, next dose, voice fallbacks, prepared answers, one voice request at a time |
+| `test_server.py` (17 tests) | Access code, all endings, escalation, hang up, decline, no answer, cancel, settings, privacy, next dose, voice fallbacks, prepared answers, one voice request at a time |
 | `test_packs.py` (42 tests) | Every scam and question type in every language, validation, blocklist, consent, reports, Gnani-only models |
 | `test_mic_gate.py` | No caller audio reaches Prisma while gated, frame timing, fail-safes |
 

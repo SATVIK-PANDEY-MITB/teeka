@@ -606,7 +606,7 @@ class Engine:
             d["awaiting"] = False
             sc = CONTENT["by_id"][d["scenario_id"]]
             distressed = classifier.is_distress(text, sc["lang"])
-            verdict = classifier.classify(text, sc["lang"])
+            verdict = classifier.classify(text, sc["lang"], asked_for=d["line_idx"] > 0)  # the first beat only sets the scene
             cue = classifier.unsure_reason(text, sc["lang"]) if verdict == classifier.UNSURE else None
             shown = classifier.mask_for_display(text, sc["lang"]) if text.strip() else "(no reply)"
             not_blank = bool(text.strip())
