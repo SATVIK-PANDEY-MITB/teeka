@@ -363,10 +363,6 @@ Gnani already makes outbound voice calls for banks. A fraud drill is a new kind 
 4. An improvising scammer using Gnani Evon on a self-hosted GPU.
 5. A family app that schedules drills and shares the Teeka card.
 
-## License
-
-This project is available under the [MIT License](LICENSE). Gnani AI is a separate service with its own terms.
-
 ---
 
 <div align="center">
